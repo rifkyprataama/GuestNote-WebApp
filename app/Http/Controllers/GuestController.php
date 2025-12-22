@@ -81,4 +81,57 @@ class GuestController extends Controller
 
         return view('dashboard', compact('guests', 'chartLabels', 'chartData'));
     }
+
+    // 4. FORM EDIT (TAMPILKAN DATA LAMA)
+    public function edit($id)
+    {
+        $guest = Guest::findOrFail($id);
+        return view('guest-edit', compact('guest'));
+    }
+
+    // 5. UPDATE (SIMPAN PERUBAHAN)
+    public function update(Request $request, $id)
+    {
+        // Validasi input (Tanda tangan tidak diupdate di sini)
+        $request->validate([
+            'name' => 'required|string',
+            'institute' => 'required|string',
+            'phone' => 'required|string',
+            'target_person' => 'required|string',
+            'purpose' => 'required|string',
+            'email' => 'nullable|email',
+            'address' => 'nullable|string',
+        ]);
+
+        $guest = Guest::findOrFail($id);
+
+        // Update data text saja
+        $guest->update([
+            'name' => $request->name,
+            'institute' => $request->institute,
+            'phone' => $request->phone,
+            'email' => $request->email,
+            'address' => $request->address,
+            'target_person' => $request->target_person,
+            'purpose' => $request->purpose,
+        ]);
+
+        return redirect()->route('dashboard')->with('success', 'Data tamu berhasil diperbarui!');
+    }
+
+    // 6. HAPUS DATA (DESTROY)
+    public function destroy($id)
+    {
+        $guest = Guest::findOrFail($id);
+
+        // Hapus file tanda tangan jika ada (biar hemat penyimpanan)
+        if ($guest->signature && file_exists(public_path('signatures/' . $guest->signature))) {
+            unlink(public_path('signatures/' . $guest->signature));
+        }
+
+        // Hapus data dari database
+        $guest->delete();
+
+        return redirect()->route('dashboard')->with('success', 'Data tamu berhasil dihapus!');
+    }
 }
